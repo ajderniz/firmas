@@ -1,0 +1,97 @@
+{{define "base"}}
+
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Firmas</title>
+</head>
+<body>
+  {{if .CanComment}}
+    <p>All information submitted will be publicly visible.</p>
+    {{with .InvalidFields}}
+      <p>The following fields are invalid:</p>
+      <ul>{{range .}}<li>{{.}}</li>{{end}}</ul>
+    {{end}}
+    <form action="{{.Route}}" method="post">
+      <table>
+        <tr>
+          <th>Name:</th>
+          <td>
+            <input
+            type="text"
+            name="name"
+            minlength="4"
+            maxlength="32"
+            required>
+          </td>
+        </tr>
+        <tr>
+          <th>e-Mail (optional):</th>
+          <td>
+            <input
+            type="email"
+            name="email"
+            maxlength="64">
+          </td>
+        </tr>
+        <tr>
+          <th>Website (optional):</th>
+          <td>
+            <input
+            type="url"
+            name="website"
+            maxlength="64">
+          </td>
+        </tr>
+        <tr>
+          <th>Comment:</th>
+          <td>
+            <input
+            type="text"
+            name="comment"
+            required>
+          </td>
+        </tr>
+        <tr><td></td><td><input type="submit"></td></tr>
+      </table>
+    </form>
+  {{end}}
+  {{block "prev-next" .}}
+    {{if and .Entries (or .Page .HasNext)}}
+      <div>
+        {{if .Page}}
+          <a href="{{.Route}}/{{subClamp .Page 1}}">Prev</a>
+        {{else}}
+          <span>Prev</span>
+        {{end}}
+        {{if .HasNext}}
+          <a href="{{.Route}}/{{add .Page 1}}">Next</a>
+        {{else}}
+          <span>Next</span>
+        {{end}}
+      </div>
+    {{end}}
+  {{end}}
+  {{range .Entries}}
+    <div>
+      <p>
+        <span>{{.Name}}, </span>
+        {{if not (eq (len .Email) 0)}}
+          <span>whose email is <a href="mailto:{{.Email}}">{{.Email}}</a>, </span>
+        {{end}}
+        {{if not (eq (len .Website) 0)}}
+          <span>proud owner of <a href="{{.Website}}">{{trimHTTPPrefix .Website}}</a></span>, </span>
+        {{end}}
+        <span>on {{unixToTime .Time "06-01-02 03:04:05"}}, said:</span>
+      </p>
+      <p>{{.Comment}}</p>
+    </div>
+    <hr>
+  {{end}}
+  {{template "prev-next" .}}
+</body>
+</html>
+
+{{end}}

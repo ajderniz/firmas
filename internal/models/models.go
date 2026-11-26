@@ -1,0 +1,47 @@
+package models
+
+import (
+	"errors"
+	"os"
+	"strings"
+
+	"github.com/ajderniz/firmas/static"
+	"github.com/jmoiron/sqlx"
+	_ "modernc.org/sqlite"
+)
+
+const (
+	_DB_PATH = "data.db"
+)
+
+var _DB *sqlx.DB
+
+func OpenDB() error {
+	db, err := sqlx.Open("sqlite", _DB_PATH)
+	if err != nil { return err }
+	_DB = db
+
+	_, err = os.Stat(_DB_PATH)
+	if err != nil {
+		if !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+
+		schemaStr, err := static.EFS.ReadFile(static.DB_SCHEMA)
+		if err != nil { return err }
+
+		tx, err := _DB.Beginx()
+		if err != nil { return err }
+
+		for s := range strings.SplitSeq(string(schemaStr), ";") {
+			if s == "" { continue }
+			_, err = tx.Exec(s)
+			if err != nil { tx.Rollback(); return err }
+		}
+
+		err = tx.Commit()
+		if err != nil { tx.Rollback(); return err }
+	}
+
+	return nil
+}

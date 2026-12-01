@@ -9,12 +9,13 @@
 </head>
 <body>
   {{if .CanComment}}
-    <p>All information submitted will be publicly visible.</p>
     {{with .InvalidFields}}
-      <p>The following fields are invalid:</p>
+      <p>last request produced the following errors:</p>
       <ul>{{range .}}<li>{{.}}</li>{{end}}</ul>
     {{end}}
+    <p>All information submitted will be publicly visible.</p>
     <form action="{{.Route}}" method="post">
+      <input type="hidden" name="t" value="{{.Token}}">
       <table>
         <tr>
           <th>Name:</th>
@@ -48,10 +49,9 @@
         <tr>
           <th>Comment:</th>
           <td>
-            <input
-            type="text"
+            <textarea
             name="comment"
-            required>
+            required></textarea>
           </td>
         </tr>
         <tr><td></td><td><input type="submit"></td></tr>
@@ -62,12 +62,12 @@
     {{if and .Entries (or .Page .HasNext)}}
       <div>
         {{if .Page}}
-          <a href="{{.Route}}/{{subClamp .Page 1}}">Prev</a>
+          <a href="{{joinPath .Route (itoa (subClamp .Page 1))}}">Prev</a>
         {{else}}
           <span>Prev</span>
         {{end}}
         {{if .HasNext}}
-          <a href="{{.Route}}/{{add .Page 1}}">Next</a>
+          <a href="{{joinPath .Route (itoa (add .Page 1))}}">Next</a>
         {{else}}
           <span>Next</span>
         {{end}}
@@ -78,10 +78,10 @@
     <div>
       <p>
         <span>{{.Name}}, </span>
-        {{if not (eq (len .Email) 0)}}
+        {{if and .Email (not (eq (len .Email) 0))}}
           <span>whose email is <a href="mailto:{{.Email}}">{{.Email}}</a>, </span>
         {{end}}
-        {{if not (eq (len .Website) 0)}}
+        {{if and .Website (not (eq (len .Website) 0))}}
           <span>proud owner of <a href="{{.Website}}">{{trimHTTPPrefix .Website}}</a></span>, </span>
         {{end}}
         <span>on {{unixToTime .Time "06-01-02 03:04:05"}}, said:</span>

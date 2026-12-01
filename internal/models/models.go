@@ -5,27 +5,26 @@ import (
 	"os"
 	"strings"
 
+	cfg "github.com/ajderniz/firmas/internal/config"
 	"github.com/ajderniz/firmas/static"
 	"github.com/jmoiron/sqlx"
 	_ "modernc.org/sqlite"
 )
 
-const (
-	_DB_PATH = "data.db"
-)
-
 var _DB *sqlx.DB
 
 func OpenDB() error {
-	db, err := sqlx.Open("sqlite", _DB_PATH)
+	path := cfg.Get(cfg.K_DBPATH).(string)
+
+	var err error
+
+	db, err := sqlx.Open("sqlite", path)
 	if err != nil { return err }
 	_DB = db
 
-	_, err = os.Stat(_DB_PATH)
+	_, err = os.Stat(path)
 	if err != nil {
-		if !errors.Is(err, os.ErrNotExist) {
-			return err
-		}
+		if !errors.Is(err, os.ErrNotExist) { return err }
 
 		schemaStr, err := static.EFS.ReadFile(static.DB_SCHEMA)
 		if err != nil { return err }

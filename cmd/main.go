@@ -2,11 +2,13 @@ package main
 
 import (
 	"flag"
+	"io/fs"
 	"log"
 	"log/slog"
 	"net/http"
 	"os"
-	"path/filepath"
+	fpath "path/filepath"
+	"slices"
 	"strconv"
 	"time"
 
@@ -14,56 +16,83 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/httplog/v3"
 
+	cfg "github.com/ajderniz/firmas/internal/config"
 	"github.com/ajderniz/firmas/internal/handlers"
 	"github.com/ajderniz/firmas/internal/models"
 	req "github.com/ajderniz/firmas/internal/request"
 )
 
-const (
-	CFG_PATH_DEF = "config.json"
-)
+func parseFlagsAndSetupConfig() error {
+	fCfgPath := flag.String("config", "", "Path of the config file")
 
-func main() {
-	port          := flag.Int(   "port",            8080,      "Port number to "+
-																													   "listen on")
-	quiet         := flag.Bool(  "quiet",           false,     "Output to log "+
-																														 "file only")
-	logDir        := flag.String("log-dir",         "log",     "Directory in "+
-																													   "which to store "+
-																													   "log files")
-	pageSize      := flag.Int(   "page-size",       10,        "Page size")
-	route         := flag.String("route",           "/firmas", "Server route to "+
-																														 "associate with "+
-																														 "the guestbook")
-	tplPath       := flag.String("tpl-path",        "",        "Path to custom "+
-		                                                         "Go template")
-	tplDelimLeft  := flag.String("tpl-delim-left",  "",        "Left delim for "+
-																														 "Go template")
-	tplDelimRight := flag.String("tpl-delim-right", "",        "Left delim for "+
-		                                                         "Go template")
+	flag.Int(   cfg.K_PORT,    8080,  "Port number to listen on")
+	flag.String(cfg.K_ROUTE,   "/",   "Server route to associate with the server")
+
+	flag.Bool(  cfg.K_QUIET,   false, "Output to log file only")
+	flag.String(cfg.K_LOGDIR,  "",    "Directory to store log files in")
+
+	flag.String(cfg.K_DBPATH,  "",    "Path to database")
+
+	flag.String(cfg.K_SECRET,  "",    "String used to generate timestamp tokens")
+
+	flag.String(cfg.K_TPLPATH, "",    "Path to custom Go template")
+	flag.String(cfg.K_DELIML,  "",    "Left delim for Go template")
+	flag.String(cfg.K_DELIMR,  "",    "Left delim for Go template")
+	flag.Int(   cfg.K_PAGEN,   10,    "Number of entries to show per page")
+
 	flag.Parse()
 
-	if (*tplDelimLeft == "") != (*tplDelimRight == "") {
-		log.Fatal("Both template delimiters must be set if custom")
+	binDir := ""
+	if binPath, err := os.Executable(); err != nil {
+		return err
+	} else {
+		binDir = fpath.Dir(binPath)
 	}
 
-	exePath, err := os.Executable()
-	if err != nil { log.Fatal(err.Error()) }
-	exeDir := filepath.Dir(exePath)
-	err = os.Chdir(exeDir)
+	var cfgPath string
+	if *fCfgPath != "" { cfgPath = *fCfgPath
+	} else  					 { cfgPath = fpath.Join(binDir, cfg.FNAME_DEF) }
+	err := cfg.Load(cfgPath)
+	if err != nil { return err }
+
+	pathKeys := cfg.GetPathKeys()
+	pathKeySetMap := map[string]bool{}
+	for _, pk := range pathKeys {
+		pathKeySetMap[pk] = false
+	}
+	flag.Visit(func (f *flag.Flag) {
+		g := f.Value.(flag.Getter)
+		cfg.Set(f.Name, g.Get())
+		if slices.Contains(pathKeys, f.Name) { pathKeySetMap[f.Name] = true }
+	})
+	for key, set := range pathKeySetMap {
+		if !set {
+			path := cfg.Get(key).(string)
+			if !fs.ValidPath(path) { return err }
+			cfg.Set(key, fpath.Join(binDir, cfg.Get(key).(string))) }
+	}
+
+	return nil
+}
+
+func main() {
+	err := parseFlagsAndSetupConfig()
 	if err != nil { log.Fatal(err.Error()) }
 
-	err = os.MkdirAll(*logDir, os.ModePerm)
+	logDir := cfg.Get(cfg.K_LOGDIR).(string)
+
+	err = os.MkdirAll(logDir, os.ModePerm)
 	if err != nil { log.Fatal(err.Error()) }
+
 	logFile, err := os.OpenFile(
-		*logDir+"/"+time.Now().Format("060102150405")+".log",
+		fpath.Join(logDir, time.Now().Format("060102150405")+".log"),
 		os.O_CREATE|os.O_TRUNC|os.O_WRONLY,
 		0644,
 	)
 	if err != nil { log.Fatal(err.Error()) }
 
 	logHandlers := []slog.Handler{slog.NewTextHandler(logFile, nil)}
-	if !*quiet {
+	if !cfg.Get(cfg.K_QUIET).(bool) {
 		logHandlers = append(logHandlers, slog.NewTextHandler(os.Stdout, nil))
 	}
 	logger := slog.New(slog.NewMultiHandler(logHandlers...))
@@ -92,23 +121,25 @@ func main() {
 		),
 		req.Middleware,
 		middleware.CleanPath,
-		middleware.Throttle(20),
+		middleware.Throttle(10),
 	)
 
-	r.Route(*route, func(r chi.Router) {
+	route := cfg.Get(cfg.K_ROUTE).(string)
+
+	r.Route(route, func(r chi.Router) {
 		r.Get( "/",       handlers.GetEntries)
 		r.Get( "/{page}", handlers.GetEntries)
 		r.Post("/",       handlers.PostEntry)
 	})
 
-	handlers.InitTemplate(*tplPath, *tplDelimLeft, *tplDelimRight)
+	err = handlers.InitTemplate()
+	if err != nil { log.Fatal(err.Error()) }
 
-	handlers.Route = *route
-	handlers.PageSize = *pageSize
+	port := cfg.Get(cfg.K_PORT).(int)
 
 	slog.Info("Firmas v0.1")
-	slog.Info("Listening", slog.Int("port", *port))
+	slog.Info("Listening", slog.Int("port", port))
 
-	err = http.ListenAndServe(":"+strconv.Itoa(*port), r)
+	err = http.ListenAndServe(":"+strconv.Itoa(port), r)
 	if err != nil { log.Fatal(err.Error()) }
 }

@@ -2,7 +2,6 @@ package main
 
 import (
 	"flag"
-	"io/fs"
 	"log"
 	"log/slog"
 	"net/http"
@@ -56,20 +55,17 @@ func parseFlagsAndSetupConfig() error {
 	if err != nil { return err }
 
 	pathKeys := cfg.GetPathKeys()
-	pathKeySetMap := map[string]bool{}
-	for _, pk := range pathKeys {
-		pathKeySetMap[pk] = false
-	}
 	flag.Visit(func (f *flag.Flag) {
 		g := f.Value.(flag.Getter)
 		cfg.Set(f.Name, g.Get())
-		if slices.Contains(pathKeys, f.Name) { pathKeySetMap[f.Name] = true }
+		if slices.Contains(pathKeys, f.Name) {
+			index := slices.Index(pathKeys, f.Name)
+			pathKeys = slices.Delete(pathKeys, index, index+1)
+		}
 	})
-	for key, set := range pathKeySetMap {
-		if !set {
-			path := cfg.Get(key).(string)
-			if !fs.ValidPath(path) { return err }
-			cfg.Set(key, fpath.Join(binDir, cfg.Get(key).(string))) }
+	for _, key := range pathKeys {
+		path := cfg.Get(key).(string)
+		cfg.Set(key, fpath.Join(binDir, path))
 	}
 
 	return nil

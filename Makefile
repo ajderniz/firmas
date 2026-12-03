@@ -3,8 +3,6 @@ SRC=cmd/main.go
 DST_DIR=bin
 DST=$(DST_DIR)/firmas
 
-PORT=8080
-
 .PHONY: build vet run clean
 
 build:
@@ -15,7 +13,7 @@ vet:
 	go vet ./...
 
 run: build
-	./$(DST) -port $(PORT)
+	./$(DST)
 
 clean:
 	rm -f $(DST)

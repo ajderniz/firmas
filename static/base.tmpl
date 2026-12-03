@@ -82,7 +82,7 @@
           <span>whose email is <a href="mailto:{{.Email}}">{{.Email}}</a>, </span>
         {{end}}
         {{if and .Website (not (eq (len .Website) 0))}}
-          <span>proud owner of <a href="{{.Website}}">{{trimHTTPPrefix .Website}}</a></span>, </span>
+          <span>proud owner of <a href="{{.Website}}">{{trimHTTPPrefix .Website}}</a>, </span>
         {{end}}
         <span>on {{unixToTime .Time "06-01-02 03:04:05"}}, said:</span>
       </p>

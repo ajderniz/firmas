@@ -136,5 +136,6 @@ func GetPathKeys() []string {
 	return pathKeys
 }
 
+func Def(key string) any { return _Default[key] }
 func Get(key string) any { return _Custom[key] }
 func Set(key string, val any) { _Custom[key] = val }

@@ -22,22 +22,41 @@ import (
 )
 
 func parseFlagsAndSetupConfig() error {
-	fCfgPath := flag.String("config", "", "Path of the config file")
+	cfgPath := flag.String("config", cfg.FNAME_DEF, "Path of the config file")
 
-	flag.Int(   cfg.K_PORT,    8080,  "Port number to listen on")
-	flag.String(cfg.K_ROUTE,   "/",   "Server route to associate with the server")
+	flag.Int(   cfg.K_PORT,    cfg.Def(cfg.K_PORT).(int),       "Port number to "+
+																															"listen on")
+	flag.String(cfg.K_ROUTE,   cfg.Def(cfg.K_ROUTE).(string),   "Server route "+
+																															"to associate "+
+																															"with the server")
 
-	flag.Bool(  cfg.K_QUIET,   false, "Output to log file only")
-	flag.String(cfg.K_LOGDIR,  "",    "Directory to store log files in")
+	flag.Bool(  cfg.K_QUIET,   cfg.Def(cfg.K_QUIET).(bool),     "Output to log "+
+																															"file only")
+	flag.String(cfg.K_LOGDIR,  cfg.Def(cfg.K_LOGDIR).(string),  "Directory to "+
+																															"store log "+
+																															"files in")
 
-	flag.String(cfg.K_DBPATH,  "",    "Path to database")
+	flag.String(cfg.K_DBPATH,  cfg.Def(cfg.K_DBPATH).(string),  "Path to "+
+																															"database")
 
-	flag.String(cfg.K_SECRET,  "",    "String used to generate timestamp tokens")
+	flag.String(cfg.K_SECRET,  cfg.Def(cfg.K_SECRET).(string),  "String used to "+
+																															"generate "+
+																															"timestamp "+
+																															"tokens")
+	flag.String(cfg.K_SECRETF, cfg.Def(cfg.K_SECRETF).(string), "Path of file "+
+																															"to contain "+
+																															"token secret "+
+																															"(see: -secret)")
 
-	flag.String(cfg.K_TPLPATH, "",    "Path to custom Go template")
-	flag.String(cfg.K_DELIML,  "",    "Left delim for Go template")
-	flag.String(cfg.K_DELIMR,  "",    "Left delim for Go template")
-	flag.Int(   cfg.K_PAGEN,   10,    "Number of entries to show per page")
+	flag.String(cfg.K_TPLPATH, cfg.Def(cfg.K_TPLPATH).(string), "Path to custom "+
+																															"Go template")
+	flag.String(cfg.K_DELIML,  cfg.Def(cfg.K_DELIML).(string),  "Left delim for "+
+																															"Go template")
+	flag.String(cfg.K_DELIMR,  cfg.Def(cfg.K_DELIMR).(string),  "Left delim for "+
+																															"Go template")
+	flag.Int(   cfg.K_PAGEN,   cfg.Def(cfg.K_PAGEN).(int),      "Number of "+
+																															"entries to "+
+																															"show per page")
 
 	flag.Parse()
 
@@ -48,24 +67,19 @@ func parseFlagsAndSetupConfig() error {
 		binDir = fpath.Dir(binPath)
 	}
 
-	var cfgPath string
-	if *fCfgPath != "" { cfgPath = *fCfgPath
-	} else  					 { cfgPath = fpath.Join(binDir, cfg.FNAME_DEF) }
-	err := cfg.Load(cfgPath)
+	err := cfg.Load(*cfgPath)
 	if err != nil { return err }
 
 	pathKeys := cfg.GetPathKeys()
 	flag.Visit(func (f *flag.Flag) {
-		g := f.Value.(flag.Getter)
-		cfg.Set(f.Name, g.Get())
+		cfg.Set(f.Name, f.Value.(flag.Getter).Get())
 		if slices.Contains(pathKeys, f.Name) {
 			index := slices.Index(pathKeys, f.Name)
 			pathKeys = slices.Delete(pathKeys, index, index+1)
 		}
 	})
 	for _, key := range pathKeys {
-		path := cfg.Get(key).(string)
-		cfg.Set(key, fpath.Join(binDir, path))
+		cfg.Set(key, fpath.Join(binDir, cfg.Get(key).(string)))
 	}
 
 	return nil

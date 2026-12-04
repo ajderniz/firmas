@@ -47,8 +47,8 @@ existing files, it then looks under the user config directory (usually
 `~/.config`).
 
 The config file must be in TOML format, provide the same expected types as the
-`_Default` struct, and have no trailing commas. A template file can be found at
-[example.config.toml](example.config.toml).
+`_Default` struct. A template file can be found
+at [example.config.toml](example.config.toml).
 
 After parsing the config file, the setup process parses any flags passed
 explicitly to it and overwrites the appropriate values with these.

@@ -1,0 +1,15 @@
+port =  8080
+route = "/"
+
+quiet =   false
+log-dir = "firmas_log"
+no-log =  false
+
+db-path = "firmas.db"
+
+secret-file = "firmas_secret.txt"
+
+tpl-path =    ""
+delim-left =  "{{"
+delim-right = "}}"
+page-size =   10

@@ -1,26 +1,26 @@
 /*
 Package `config` handles config defaults, as well as loading custom values from
-a JSON config file.
+a TOML config file.
 */
 package config
 
 import (
-  "encoding/json/v2"
-  "errors"
-  "log/slog"
-  "math"
-  "os"
-  fpath "path/filepath"
-  refl "reflect"
-  "slices"
-  "strings"
+	"errors"
+	"log/slog"
+	"os"
+	fpath "path/filepath"
+	refl "reflect"
+	"slices"
+	"strings"
+
+	"github.com/BurntSushi/toml"
 )
 
 type _Config map[string]any
 
 const (
   _DIR_DEF  = "firmas"
-  FNAME_DEF = "firmas.json"
+  FNAME_DEF = "firmas.toml"
 
   // Constant strings starting with 'K_' are normalized config tags. Used to
   // minimize typo-derived errors across all applications of the `config`
@@ -79,6 +79,7 @@ func init() {
   cfgDir, err := os.UserConfigDir()
   if err != nil { return }
   _AltPaths = append(_AltPaths,
+    fpath.Join("/etc", _DIR_DEF, FNAME_DEF),
     fpath.Join(cfgDir, FNAME_DEF),
     fpath.Join(cfgDir, _DIR_DEF, FNAME_DEF),
   )
@@ -114,7 +115,7 @@ func Load(path string) error {
     return nil
   }
 
-  err = json.Unmarshal(data, &_Custom)
+  err = toml.Unmarshal(data, &_Custom)
   if err != nil { return err }
 
   // We then iterate through [_Default]...,
@@ -124,12 +125,10 @@ func Load(path string) error {
     // ..., scanning for nonexistent keys...,
     if !ok { _Custom[key] = defVal; continue }
 
-    // ..., parsing numbers without decimals as integers...,
-    if vFloat, ok := val.(float64); ok {
-      if vFloat - math.Floor(vFloat) == 0 {
-        val = int(vFloat)
-        _Custom[key] = val
-      }
+    // ..., casting int64s as simple integers...,
+    if vInt64, ok := val.(int64); ok {
+      val = int(vInt64)
+      _Custom[key] = val
     }
 
     // ..., and checking for type mismatches between default and custom values.

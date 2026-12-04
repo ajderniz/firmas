@@ -20,7 +20,7 @@ WAIT_SECS=15
 name="$(basename "$BIN")"
 PIDFILE="$PREFIX/$name.pid"
 LOGDIR="$PREFIX/firmas_log"
-CONF="${CONF:-$PREFIX/$name.json}"
+CONF="${CONF:-$PREFIX/$name.toml}"
 
 running() {
   local pidfile="$PIDFILE"

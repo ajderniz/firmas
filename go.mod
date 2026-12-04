@@ -3,6 +3,7 @@ module github.com/ajderniz/firmas
 go 1.27.4
 
 require (
+	github.com/BurntSushi/toml v1.6.0
 	github.com/anhnmt/go-fingerprint v1.0.2
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/go-chi/httplog/v3 v3.5.0
@@ -37,7 +38,7 @@ require (
 	golang.org/x/text v0.44.0 // indirect
 	google.golang.org/grpc v1.85.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
-	modernc.org/libc v1.82.14 // indirect
+	modernc.org/libc v1.83.0 // indirect
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.13.1 // indirect
 )

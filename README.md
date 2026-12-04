@@ -46,9 +46,9 @@ Afterwards, it attempts to load a config file from a path provided via the
 existing files, it then looks under the user config directory (usually
 `~/.config`).
 
-The config file must be in JSON format, provide the same expected types as the
+The config file must be in TOML format, provide the same expected types as the
 `_Default` struct, and have no trailing commas. A template file can be found at
-[example.config.json](example.config.json).
+[example.config.toml](example.config.toml).
 
 After parsing the config file, the setup process parses any flags passed
 explicitly to it and overwrites the appropriate values with these.
@@ -91,7 +91,7 @@ assume that the file is located in the same directory as the binary; if
 be assumed to be located in the same directory as the user's working directory.
 
 `config` is not a value found within the config file. The path to the config
-file is assumed to be one `firmas.json` next to the binary, or otherwise, if
+file is assumed to be one `firmas.toml` next to the binary, or otherwise, if
 the `-config [path]` flag is issued, the path will be relative to the user.
 
 ### Go templates
@@ -149,7 +149,7 @@ On a conventional setup, the server reads from and writes to files under `bin/`.
 |-------------------------|---------------|
 | `bin/firmas.db`         | Database      |
 | `bin/firmas_log`        | Log directory |
-| `bin/firmas.json`       | Config file   |
+| `bin/firmas.toml`       | Config file   |
 | `bin/firmas_secret.txt` | Secret file   |
 
 You may perform a backup of the database using the

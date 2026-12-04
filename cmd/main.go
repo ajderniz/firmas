@@ -26,7 +26,7 @@ import (
 Loads the config values, overwriting them in the following order:
 
 1. Config defaults (built within the binary).
-2. Values found in the JSON config file, if any.
+2. Values found in the TOML config file, if any.
 3. Values passed via command-line flags, if any.
 
 So, the priority by which the config values are heeded, is inverse to the order
@@ -35,7 +35,7 @@ default, but a flag will win over all.
 */
 func parseFlagsAndSetupConfig() error {
   // The only flag value used directly is `cfgFlag`...;
-  cfgPath := flag.String("config", cfg.FNAME_DEF, "Path of the config file")
+  cfgPath := flag.String("config", "", "Path of the config file")
 
   // ...; the rest are used to populate the Config struct. The default values
   // are ignored, used only to reflect the defaults set in the Config
@@ -78,19 +78,17 @@ func parseFlagsAndSetupConfig() error {
   // `binDir` serves to locate files pointed to by default paths or those set
   // within a config file, which are expected to be either absolute or relative
   // to the binary.
-  binDir := ""
-  if binPath, err := os.Executable(); err != nil {
-    return err
-  } else {
-    binDir = fpath.Dir(binPath)
-  }
+  binPath, err := os.Executable()
+  if err != nil { return err }
+  binDir := fpath.Dir(binPath)
 
   // Here we load defaults and/or overwrite them with any values set in a config
-  // file;
-  err := cfg.Load(*cfgPath)
+  // file...;
+  if *cfgPath == "" { err = cfg.Load(fpath.Join(binDir, cfg.FNAME_DEF))
+  } else            { cfg.Load(*cfgPath) }
   if err != nil { return err }
 
-  // then, we loop through the relevant keys returned by [cfg.GetPathKeys].
+  // ...; then, we loop through the relevant keys returned by [cfg.GetPathKeys].
   // We're interested only in those flags that were not explicitly set; hence
   // why we delete them from the `pathKeys` slice during [flag.Visit].
   pathKeys := cfg.GetPathKeys()

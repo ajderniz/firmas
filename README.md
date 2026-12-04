@@ -197,12 +197,3 @@ static/fs/base.tmpl   Default Go template
 static/fs/schema.sql  Database schema
 scripts/              Start, stop, backup and seed
 ```
-
-NOTES FOR COMMIT DELETE THIS BEFORE PUBLISHING
-
-Apart from documentation:
-
-- Performed some minor rearrangements
-- Converted all tabs in Go code into double-spaces.
-- Moved files under static other than static.go into a fs subdir
-- Removed the K_SECRET option completely

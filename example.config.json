@@ -7,10 +7,10 @@
   "log-dir": "firmas_log",
   "db-path": "firmas.db",
 
-  "secret":  "",
+  "secret-file": "firmas_secret.txt",
 
   "tpl-path":    "",
-  "delim-left":  "",
-  "delim-right": "",
+  "delim-left":  "{{",
+  "delim-right": "}}",
   "page-size":   10
 }

@@ -19,7 +19,7 @@ WAIT_SECS=15
 
 name="$(basename "$BIN")"
 PIDFILE="$PREFIX/$name.pid"
-LOGDIR="$PREFIX/log"
+LOGDIR="$PREFIX/firmas_log"
 CONF="${CONF:-$PREFIX/$name.json}"
 
 running() {

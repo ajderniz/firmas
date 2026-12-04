@@ -5,6 +5,8 @@
   "quiet":   false,
 
   "log-dir": "firmas_log",
+  "no-log":  false,
+
   "db-path": "firmas.db",
 
   "secret-file": "firmas_secret.txt",

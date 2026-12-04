@@ -32,6 +32,7 @@ const (
 
   K_QUIET  = "quiet"
   K_LOGDIR = "log-dir"
+  K_NOLOGF  = "no-log"
 
   K_DBPATH = "db-path"
 
@@ -57,6 +58,7 @@ var (
 
     K_QUIET:  false,
     K_LOGDIR: "firmas_log",
+    K_NOLOGF: false,
 
     K_DBPATH: "firmas.db",
 

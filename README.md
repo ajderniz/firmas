@@ -63,9 +63,11 @@ These options may be set either via a config file or through command line flags:
 - `port`:        The port number that the server process will listen on.
 - `route`:       If set to other than `/`, the URL to access the server will
                  change.
-- `quiet`:       If set to `true`, the server will output its logs to a log file
-                 only.
+- `quiet`:       If set to `true`, the server will not write its outputs to
+                 `stdout`/`stderr`.
 - `log-dir`:     The directory the log file for this session will be created in.
+- `no-log`:      If set to `true`, the server will not write its outputs to
+                 a log file.
 - `db-path`:     The exact location of the SQLite database file. If none found,
                  a new one will be created.
 - `secret-file`: The exact location of the plaintext file containing (or to

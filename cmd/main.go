@@ -34,22 +34,27 @@ in which they are loaded. A value set in the config file will overwrite the
 default, but a flag will win over all.
 */
 func parseFlagsAndSetupConfig() error {
-  // The only flag value used directly is `cfgFlag`,
+  // The only flag value used directly is `cfgFlag`...;
   cfgPath := flag.String("config", cfg.FNAME_DEF, "Path of the config file")
 
-  // the rest are used to populate the Config struct. The default values are
-  // ignored, used only to reflect the defaults set in the Config package.
+  // ...; the rest are used to populate the Config struct. The default values
+  // are ignored, used only to reflect the defaults set in the Config
+  // package.
   flag.Int(   cfg.K_PORT,    cfg.Def(cfg.K_PORT).(int),       "Port number to "+
                                                               "listen on")
   flag.String(cfg.K_ROUTE,   cfg.Def(cfg.K_ROUTE).(string),   "Server route "+
                                                               "to associate "+
                                                               "with the server")
 
-  flag.Bool(  cfg.K_QUIET,   cfg.Def(cfg.K_QUIET).(bool),     "Output to log "+
-                                                              "file only")
+  flag.Bool(  cfg.K_QUIET,   cfg.Def(cfg.K_QUIET).(bool),     "Don't write "+
+                                                              "output to "+
+                                                              "stdout/stderr")
   flag.String(cfg.K_LOGDIR,  cfg.Def(cfg.K_LOGDIR).(string),  "Directory to "+
                                                               "store log "+
                                                               "files in")
+  flag.Bool(  cfg.K_NOLOGF,   cfg.Def(cfg.K_NOLOGF).(bool),   "Don't write "+
+                                                              "output to a "+
+                                                              "log file")
 
   flag.String(cfg.K_DBPATH,  cfg.Def(cfg.K_DBPATH).(string),  "Path to "+
                                                               "database")
@@ -116,23 +121,30 @@ func main() {
 
   // LOG SETUP =================================================================
 
-  logDir := cfg.Get(cfg.K_LOGDIR).(string)
+  logHandlers := []slog.Handler{}
 
-  err = os.MkdirAll(logDir, os.ModePerm)
-  if err != nil { log.Fatal(err.Error()) }
+  // If the option [cfg.K_NOLOGF] is `true`, this step is skipped entirely.
+  if !cfg.Get(cfg.K_NOLOGF).(bool) {
+    logDir := cfg.Get(cfg.K_LOGDIR).(string)
 
-  logFile, err := os.OpenFile(
-    fpath.Join(logDir, time.Now().Format("060102150405")+".log"),
-    os.O_CREATE|os.O_TRUNC|os.O_WRONLY,
-    0644,
-  )
-  if err != nil { log.Fatal(err.Error()) }
+    err = os.MkdirAll(logDir, os.ModePerm)
+    if err != nil { log.Fatal(err.Error()) }
 
-  // If the quiet option is set, the only output will be `logFile`.
-  logHandlers := []slog.Handler{slog.NewTextHandler(logFile, nil)}
+    logFile, err := os.OpenFile(
+      fpath.Join(logDir, time.Now().Format("060102150405")+".log"),
+      os.O_CREATE|os.O_TRUNC|os.O_WRONLY,
+      0644,
+    )
+    if err != nil { log.Fatal(err.Error()) }
+
+    logHandlers = append(logHandlers, slog.NewTextHandler(logFile, nil))
+  }
+
+  // If the option [cfg.K_QUIET] is true, this step is also skipped.
   if !cfg.Get(cfg.K_QUIET).(bool) {
     logHandlers = append(logHandlers, slog.NewTextHandler(os.Stdout, nil))
   }
+
   logger := slog.New(slog.NewMultiHandler(logHandlers...))
   slog.SetDefault(logger)
 

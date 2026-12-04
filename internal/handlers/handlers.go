@@ -58,7 +58,7 @@ var (
   _ErrTooFast = errors.New("Form was submitted too fast")
 )
 
-// An additional step is required to set up the JSON decoder.
+// An additional step is required to set up the schema decoder.
 func init() { _Decoder.IgnoreUnknownKeys(true) }
 
 // Serves a plain text page to `w` with a `status` and a message from `err`.

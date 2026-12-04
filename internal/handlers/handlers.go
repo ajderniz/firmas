@@ -85,7 +85,7 @@ Empty delimiters are interpreted as default, and a failed read of the file at
 [static]).
 */
 func InitTemplate() error {
-  _Tpl = tpl.New("base").Funcs(tpl.FuncMap{
+  base := tpl.New("base").Funcs(tpl.FuncMap{
     "add":            add,
     "subClamp":       subClamp,
     "unixToTime":     unixToTime,
@@ -96,15 +96,19 @@ func InitTemplate() error {
 
   // If loading the file at `path` fails, we parse [static.TEMPLATE].
   path := cfg.Get(cfg.K_TPLPATH).(string)
+  var err error
+
+  if _Tpl, err = base.Clone(); err != nil { return err }
+  _Tpl.Delims(
+    cfg.Get(cfg.K_DELIML).(string),
+    cfg.Get(cfg.K_DELIMR).(string),
+  )
+
   if _, err := _Tpl.ParseFiles(path); err != nil {
     if _, ok := err.(*fs.PathError); !ok { return err }
     slog.Warn("Provided template path points to nonexistent file", "path", path)
+    if _Tpl, err = base.Clone(); err != nil { return err }
     tpl.Must(_Tpl.ParseFS(static.EFS, static.TEMPLATE))
-  } else {
-    _Tpl.Delims(
-      cfg.Get(cfg.K_DELIML).(string),
-      cfg.Get(cfg.K_DELIMR).(string),
-    )
   }
 
   return nil

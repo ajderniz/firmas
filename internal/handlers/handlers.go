@@ -92,10 +92,7 @@ func InitTemplate() error {
     "trimHTTPPrefix": trimHTTPPrefix,
     "joinPath":       fpath.Join,
     "itoa":           strconv.Itoa,
-  }).Delims(
-    cfg.Get(cfg.K_DELIML).(string),
-    cfg.Get(cfg.K_DELIMR).(string),
-  )
+  })
 
   // If loading the file at `path` fails, we parse [static.TEMPLATE].
   path := cfg.Get(cfg.K_TPLPATH).(string)
@@ -103,6 +100,11 @@ func InitTemplate() error {
     if _, ok := err.(*fs.PathError); !ok { return err }
     slog.Warn("Provided template path points to nonexistent file", "path", path)
     tpl.Must(_Tpl.ParseFS(static.EFS, static.TEMPLATE))
+  } else {
+    _Tpl.Delims(
+      cfg.Get(cfg.K_DELIML).(string),
+      cfg.Get(cfg.K_DELIMR).(string),
+    )
   }
 
   return nil

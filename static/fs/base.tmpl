@@ -15,20 +15,18 @@
     {{end}}
     <p>All information submitted will be publicly visible.</p>
     <form action="{{.Route}}" method="post">
+      <!-- Deliberately obvious honeypot field -->
+      <input name="hpot" tabindex="-1" autocomplete="off" aria-hidden="true">
+
       <input type="hidden" name="t" value="{{.Token}}">
       <table>
-        <!-- Deliberately obvious honeypot field -->
-        <tr style="position: absolute; left: -9999px;">
-          <th>Website:</th>
-          <td>
-            <input name="website" tabindex="-1" autocomplete="off">
-          </td>
         </tr>
         <tr>
           <th>Name:</th>
           <td>
             <input
             type="text"
+            pattern="[A-Za-z0-9 ]+"
             name="f1"
             minlength="4"
             maxlength="32"
@@ -40,6 +38,7 @@
           <td>
             <input
             type="email"
+            pattern=".+@.+\..+"
             name="f2"
             maxlength="64">
           </td>

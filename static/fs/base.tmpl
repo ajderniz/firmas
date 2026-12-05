@@ -16,7 +16,13 @@
     <p>All information submitted will be publicly visible.</p>
     <form action="{{.Route}}" method="post">
       <!-- Deliberately obvious honeypot field -->
-      <input name="hpot" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <input
+      name="hpot"
+      tabindex="-1"
+      autocomplete="off"
+      aria-hidden="true"
+      style="position: absolute;  left: -9999px;"
+      >
 
       <input type="hidden" name="t" value="{{.Token}}">
       <table>

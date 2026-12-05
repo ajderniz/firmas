@@ -4,30 +4,31 @@ Package `handlers` handles HTTP requests sent to the server.
 package handlers
 
 import (
-  "bytes"
-  "context"
-  "errors"
-  "fmt"
-  tpl "html/template"
-  "io/fs"
-  "log/slog"
-  "net/http"
-  "os"
-  fpath "path/filepath"
-  "strconv"
-  "strings"
-  "time"
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	tpl "html/template"
+	"io/fs"
+	"log/slog"
+	"net/http"
+	"os"
+	fpath "path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
 
-  "github.com/go-chi/chi/v5"
-  "github.com/go-playground/validator/v10"
-  "github.com/gorilla/schema"
+	"github.com/go-chi/chi/v5"
+	"github.com/go-playground/validator/v10"
+	"github.com/gorilla/schema"
 
-  cfg "github.com/ajderniz/firmas/internal/config"
-  "github.com/ajderniz/firmas/internal/models"
-  req "github.com/ajderniz/firmas/internal/request"
-  reqlog "github.com/ajderniz/firmas/internal/request/log"
-  "github.com/ajderniz/firmas/pkg/crypt"
-  "github.com/ajderniz/firmas/static"
+	cfg "github.com/ajderniz/firmas/internal/config"
+	"github.com/ajderniz/firmas/internal/models"
+	req "github.com/ajderniz/firmas/internal/request"
+	reqlog "github.com/ajderniz/firmas/internal/request/log"
+	"github.com/ajderniz/firmas/pkg/crypt"
+	"github.com/ajderniz/firmas/static"
 )
 
 const (
@@ -36,6 +37,8 @@ const (
 
   _RESP_STATUS     = "response-status"
   _RESP_INV_FIELDS = "invalid-fields" // 'INV' stands for 'invalid'
+
+  _FK_TS = "t"  // Timestamp form key
 
   _TOKEN_LENGTH = 32
   _MIN_FORM_TIME = 3
@@ -52,10 +55,14 @@ var (
 
   _Tpl *tpl.Template
 
-  // These two errors are used more than once.
+  // This slice contains all valid form keys. Every other key is treated as a
+  // honeypot field.
+  _FormKeys = []string{ _FK_TS, "f1", "f2", "f3", "f4" }
 
-  _ErrReqInfo = errors.New("Could not get request info")
-  _ErrTooFast = errors.New("Form was submitted too fast")
+  // These errors are used more than once.
+
+  _ErrReqInfo  = errors.New("Could not get request info")
+  _ErrTooFast  = errors.New("Form was submitted too fast")
 )
 
 // An additional step is required to set up the schema decoder.
@@ -73,6 +80,12 @@ func errInternal(w http.ResponseWriter, r *http.Request, err error) {
   serveErr(w, http.StatusInternalServerError, errors.New(
     "Something went wrong",
   ))
+}
+
+// This is another shortcut like [errInternal]. It doesn't even take an `err`.
+func errBlocked(w http.ResponseWriter, r *http.Request) {
+  reqlog.Error(r, errors.New("Client fingerprint is blocked"))
+  serveErr(w, http.StatusForbidden, errors.New("Forbidden"))
 }
 
 /*
@@ -123,12 +136,21 @@ func GetEntries(w http.ResponseWriter, r *http.Request) {
   page, err := strconv.Atoi(chi.URLParam(r, "page"))
   if err != nil || page < 0 { page = 0 }
 
+  nowUnix := time.Now().Unix()
+
   // We check the fingerprint passed in the request context to determine whether
-  // to show or hide the POST form.
+  // to block the request and then whether to render the POST form.
   info, ok := r.Context().Value(req.REQ_INFO).(*req.Info)
   if !ok { errInternal(w, r, _ErrReqInfo); return }
-  fpExists, err := models.FingerprintExists(info.FpID, time.Now().Unix())
+
+  canComment := true
+
+  fp, err := models.GetFingerprintNotExp(info.FpID, nowUnix)
   if err != nil { errInternal(w, r, err); return }
+  if fp != nil {
+    if fp.Blocked { errBlocked(w, r); return }
+    canComment = fp.Expired(nowUnix)
+  }
 
   pageSize := cfg.Get(cfg.K_PAGEN).(int)
   entries, hasNext, err := models.GetEntries(pageSize*page, pageSize)
@@ -141,7 +163,7 @@ func GetEntries(w http.ResponseWriter, r *http.Request) {
   invFields = nil
   if e, ok := r.Context().Value(_RESP_INV_FIELDS).([]string); ok {invFields = e}
 
-  time := strconv.FormatInt(time.Now().Unix(), 10)
+  time := strconv.FormatInt(nowUnix, 10)
 
   // If `_Secret` has not yet been set...,
   if _Secret == "" {
@@ -174,7 +196,7 @@ func GetEntries(w http.ResponseWriter, r *http.Request) {
   // to `w`, we store the output to a buffer.
   var buf bytes.Buffer
   err = _Tpl.Execute(&buf, map[string]any{
-    "CanComment":    !fpExists,
+    "CanComment":    canComment,
     "InvalidFields": invFields,
     "Route":         cfg.Get(cfg.K_ROUTE),
     "Token":         token,
@@ -197,14 +219,31 @@ func PostEntry(w http.ResponseWriter, r *http.Request) {
   now     := time.Now()
   nowUnix := now.Unix()
 
+  // We will forbid the client from posting if their exact fingerprint is found
+  // in the database and it hasn't expired.
+  info, ok := r.Context().Value(req.REQ_INFO).(*req.Info)
+  if !ok { errInternal(w, r, _ErrReqInfo); return }
+
+  // If the client is blocked, the response will be different.
+  fp, err := models.GetFingerprintNotExp(info.FpID, nowUnix)
+  if err != nil { errInternal(w, r, err); return }
+  if fp != nil {
+    if fp.Blocked { errBlocked(w, r); return }
+    reqlog.Error(r, errors.New("Fingerprint has not expired"))
+    serveErr(w, http.StatusTooManyRequests, errors.New(
+      "Clients can comment once a day only",
+    ))
+    return
+  }
+
   // We may not proceed without a timestamp.
-  tsStr, sig, ok := strings.Cut(r.FormValue("t"), ".")
+  tsStr, sig, ok := strings.Cut(r.FormValue(_FK_TS), ".")
   if !ok {
     errInternal(w, r, errors.New("Couldn't retrieve timestamp token from form"))
     return
   }
   // This is the second time [_Secret] is used.
-  err := crypt.CheckHash(tsStr, sig, _Secret)
+  err = crypt.CheckHash(tsStr, sig, _Secret)
   if err != nil {
     reqlog.Error(r, err)
     serveErr(w, http.StatusBadRequest, errors.New("Timestamp hash was altered"))
@@ -224,23 +263,22 @@ func PostEntry(w http.ResponseWriter, r *http.Request) {
     return
   }
 
-  // We will also forbid the client from posting if their exact fingerprint is
-  // found in the database and it hasn't expired.
-  info, ok := r.Context().Value(req.REQ_INFO).(*req.Info)
-  if !ok { errInternal(w, r, _ErrReqInfo); return }
-
-  fpExists, err := models.FingerprintExists(info.FpID, nowUnix)
-  if err != nil { errInternal(w, r, err); return }
-  if fpExists {
-    reqlog.Error(r, errors.New("Fingerprint has not expired"))
-    serveErr(w, http.StatusTooManyRequests, errors.New(
-      "Clients can comment once a day only",
-    ))
-    return
-  }
-
   err = r.ParseForm()
   if err != nil { errInternal(w, r, err); return }
+
+  for key, values := range r.PostForm {
+    if slices.Contains(_FormKeys, key) { continue }
+    if 0 < len(values) && values[0] != "" {
+      err = models.InsertFingerprint(models.Fingerprint{
+        ID:      info.FpID,
+        Blocked: true,
+        Expires: now.Add(30*24*time.Hour).Unix(),
+      })
+      if err != nil { reqlog.Error(r, err) }
+      errBlocked(w, r)
+      return
+    }
+  }
 
   entry := models.Entry{}
 
@@ -267,13 +305,13 @@ func PostEntry(w http.ResponseWriter, r *http.Request) {
   err = models.InsertEntry(entry)
   if err != nil { errInternal(w, r, err); return }
 
-  // If the entry was properly inserted into the database, we also register the
-  // fingerprint.
+  // If the entry was properly inserted into the database, we block them from
+  // commenting further today.
   err = models.InsertFingerprint(models.Fingerprint{
     ID:      info.FpID,
     Expires: now.Add(24*time.Hour).Unix(),
   })
-  if err != nil { errInternal(w, r, err); return }
+  if err != nil { reqlog.Error(r, err) }
 
   // Finally, we redirect to the main route to avoid enabling another POST
   // request.

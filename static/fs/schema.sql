@@ -1,5 +1,6 @@
 CREATE TABLE IF NOT EXISTS "fingerprints" (
   "id"       TEXT,
+  "blocked"  INTEGER NOT NULL DEFAULT 0 CHECK("blocked" IN (0, 1)),
   "expires"  INTEGER NOT NULL DEFAULT 0 CHECK(0 <= "expires"),
   PRIMARY KEY("id")
 );

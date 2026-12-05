@@ -17,12 +17,18 @@
     <form action="{{.Route}}" method="post">
       <input type="hidden" name="t" value="{{.Token}}">
       <table>
+        <tr style="position: absolute; left: -9999px;">
+          <th>Website:</th>
+          <td>
+            <input name="website" tabindex="-1" autocomplete="off">
+          </td>
+        </tr>
         <tr>
           <th>Name:</th>
           <td>
             <input
             type="text"
-            name="name"
+            name="f1"
             minlength="4"
             maxlength="32"
             required>
@@ -33,7 +39,7 @@
           <td>
             <input
             type="email"
-            name="email"
+            name="f2"
             maxlength="64">
           </td>
         </tr>
@@ -42,7 +48,7 @@
           <td>
             <input
             type="url"
-            name="website"
+            name="f3"
             maxlength="64">
           </td>
         </tr>
@@ -50,7 +56,7 @@
           <th>Comment:</th>
           <td>
             <textarea
-            name="comment"
+            name="f4"
             required></textarea>
           </td>
         </tr>

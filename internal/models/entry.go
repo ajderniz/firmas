@@ -7,11 +7,11 @@ import "database/sql"
 // Struct interface with the `entries` table.
 // The [Entry.Time] field is not passed by the POST form, so it is skipped.
 type Entry struct {
-  Time    int64   `db:"time"    schema:"-"       validate:"omitempty"`
-  Name    string  `db:"name"    schema:"name"    validate:"required,alphanumspace,gte=4,lte=32"`
-  Email   *string `db:"email"   schema:"email"   validate:"omitzero,email,lte=64"`
-  Website *string `db:"website" schema:"website" validate:"omitzero,url,lte=64"`
-  Comment string  `db:"comment" schema:"comment" validate:"required"`
+  Time    int64   `db:"time"    schema:"-"  validate:"omitempty"`
+  Name    string  `db:"name"    schema:"f1" validate:"required,alphanumspace,gte=4,lte=32"`
+  Email   *string `db:"email"   schema:"f2" validate:"omitzero,email,lte=64"`
+  Website *string `db:"website" schema:"f3" validate:"omitzero,url,lte=64"`
+  Comment string  `db:"comment" schema:"f4" validate:"required"`
 }
 
 const (

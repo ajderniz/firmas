@@ -35,6 +35,28 @@ see [scripts/start.sh](scripts/start.sh).
 points to the correct directory. See [scripts/stop.sh](scripts/stop.sh) to learn
 how to use its variables.
 
+## Spam protection
+
+Firmas labels itself as a 'naive' guestbook server because, at present, it
+offers limited (and naive) protection against spam, which is one of the most
+common issues that plague similar web solutions.
+
+Currently, there are two layers of spam protection, those being fingerprint
+logging and unknown field filtering.
+
+1. Any successful POST request is followed by the registration of a client
+   fingerprint, which is given a 24 hour cooldown period before it is allowed
+   to send a new POST request. Said fingerprint relies on the
+   `anhnmt/go-fingerprint` package and can be easily circumvented by switching
+   browsers on the same client. Stricter levels of fingerprinting are a
+   potential future addition.
+2. The only fields accepted by the server on a POST request are `t`, `f1`, `f2`,
+   `f3`, and `f4`; if, during the handling process of a form submission, any
+   other key is detected to be paired with a non-empty string, the request is
+   treated as a bot submission and the fingerprint associated with the client
+   is blocked from both GETting and POSTing for a month. This allows for the
+   configuration of [honeypot fields](#honeypot-fields).
+
 ## Configuration
 
 The server loads a set of defaults on startup (see: `_Default`,
@@ -140,6 +162,14 @@ To learn about their operation, please consult `InitTemplate` at
 [internal/handlers/handlers.go](internal/handlers/handlers.go),
 [the function definitions](internal/handlers/tpl_funcs.go),
 and how they're used in the [default template](static/fs/base.tmpl).
+
+#### Honeypot fields
+
+To provide a rudimentary defence against equally rudimentary spam bots, Firmas
+treats any undefined keys in a submitted POST form as a bot submission (see:
+[Spam protection](#spam-protection)). The
+[default Go template](static/fs/base.tmpl) offers an example of how to take
+advantage of this feature to filter and blacklist bot submissions.
 
 ## Data, logs and backups
 

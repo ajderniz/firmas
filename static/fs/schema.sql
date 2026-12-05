@@ -9,6 +9,6 @@ CREATE TABLE IF NOT EXISTS "entries" (
   "name"    TEXT     NOT NULL DEFAULT "" CHECK(4 <= LENGTH("name") AND LENGTH("name") <= 32),
   "email"   TEXT                         CHECK(LENGTH("email") <= 64),
   "website" TEXT                         CHECK(LENGTH("website") <= 64),
-  "comment" TEXT     NOT NULL DEFAULT "",
+  "comment" TEXT     NOT NULL DEFAULT "" CHECK(0 < LENGTH("comment")),
   PRIMARY KEY("id")
 );

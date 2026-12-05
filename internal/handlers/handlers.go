@@ -266,9 +266,12 @@ func PostEntry(w http.ResponseWriter, r *http.Request) {
   err = r.ParseForm()
   if err != nil { errInternal(w, r, err); return }
 
+  // Scan for unexpected form keys. If any, we block the client fingerprint for
+  // a month.
   for key, values := range r.PostForm {
     if slices.Contains(_FormKeys, key) { continue }
     if 0 < len(values) && values[0] != "" {
+      reqlog.Error(r, errors.New("Unexpected form key. Fingerprint blocked"))
       err = models.InsertFingerprint(models.Fingerprint{
         ID:      info.FpID,
         Blocked: true,

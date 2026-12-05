@@ -17,6 +17,7 @@
     <form action="{{.Route}}" method="post">
       <input type="hidden" name="t" value="{{.Token}}">
       <table>
+        <!-- Deliberately obvious honeypot field -->
         <tr style="position: absolute; left: -9999px;">
           <th>Website:</th>
           <td>

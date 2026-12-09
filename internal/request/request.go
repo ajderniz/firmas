@@ -5,13 +5,13 @@ information.
 package request
 
 import (
-  "context"
-  "log/slog"
-  "net/http"
-  "sync/atomic"
+	"context"
+	"log/slog"
+	"net/http"
+	"sync/atomic"
 
-  "github.com/anhnmt/go-fingerprint"
-  "github.com/go-chi/httplog/v3"
+	"github.com/anhnmt/go-fingerprint"
+	"github.com/go-chi/httplog/v3"
 )
 
 // Request context tag to retrieve [Info] from a [context.Context].
@@ -26,13 +26,12 @@ type Info struct {
 
 var nextID atomic.Uint64
 
-
 /*
 Retrieves a fingerprint using the [fingerprint] package. Stores useful
 information into an [Info] struct and appends it to the request's
 [context.Context].
 */
-func Middleware(next http.Handler) http.Handler {
+func GetReqInfo(next http.Handler) http.Handler {
   return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
     fp := fingerprint.NewFingerprint(r)
     info := &Info{

@@ -41,21 +41,26 @@ Firmas labels itself as a 'naive' guestbook server because, at present, it
 offers limited (and naive) protection against spam, which is one of the most
 common issues that plague similar web solutions.
 
-Currently, there are two layers of spam protection, those being fingerprint
+Currently, there are three layers of spam protection, those being fingerprint
 logging and unknown field filtering.
 
-1. Any successful POST request is followed by the registration of a client
+1. Any request using an unexpected method is unconditionally blocked for a
+   month; the same applies to any request for a path not prefixed by the
+   server's configured route (see: [options](#options)).
+2. Any successful POST request is followed by the registration of a client
    fingerprint, which is given a 24 hour cooldown period before it is allowed
    to send a new POST request. Said fingerprint relies on the
    `anhnmt/go-fingerprint` package and can be easily circumvented by switching
    browsers on the same client. Stricter levels of fingerprinting are a
    potential future addition.
-2. The only fields accepted by the server on a POST request are `t`, `f1`, `f2`,
+3. The only fields accepted by the server on a POST request are `t`, `f1`, `f2`,
    `f3`, and `f4`; if, during the handling process of a form submission, any
    other key is detected to be paired with a non-empty string, the request is
    treated as a bot submission and the fingerprint associated with the client
    is blocked from both GETting and POSTing for a month. This allows for the
    configuration of [honeypot fields](#honeypot-fields).
+
+As a diversion method, these cases respond with a 404 Not Found status.
 
 ## Configuration
 
@@ -220,12 +225,13 @@ scripts/stop.sh
 cmd/main.go           Entry point.
 internal/config       Handles config.
 internal/handlers     HTTP request handlers.
+internal/middleware   General middleware functions.
 internal/model        Database interface.
 internal/request      Request information middleware.
 internal/request/log  Request-aware logging.
 pkg/crypt             Common cryptographic function shortcuts.
-static                Embeds files under static/fs
-static/fs/base.tmpl   Default Go template
-static/fs/schema.sql  Database schema
-scripts/              Start, stop, backup and seed
+static                Embeds files under static/fs.
+static/fs/base.tmpl   Default Go template.
+static/fs/schema.sql  Database schema.
+scripts/              Start, stop, backup and seed.
 ```

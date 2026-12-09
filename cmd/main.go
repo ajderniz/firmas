@@ -2,24 +2,25 @@
 package main
 
 import (
-  "flag"
-  "log"
-  "log/slog"
-  "net/http"
-  "os"
-  fpath "path/filepath"
-  "slices"
-  "strconv"
-  "time"
+	"flag"
+	"log"
+	"log/slog"
+	"net/http"
+	"os"
+	fpath "path/filepath"
+	"slices"
+	"strconv"
+	"time"
 
-  "github.com/go-chi/chi/v5"
-  "github.com/go-chi/chi/v5/middleware"
-  "github.com/go-chi/httplog/v3"
+	"github.com/go-chi/chi/v5"
+	chiware "github.com/go-chi/chi/v5/middleware"
+	"github.com/go-chi/httplog/v3"
 
-  cfg "github.com/ajderniz/firmas/internal/config"
-  "github.com/ajderniz/firmas/internal/handlers"
-  "github.com/ajderniz/firmas/internal/models"
-  req "github.com/ajderniz/firmas/internal/request"
+	cfg "github.com/ajderniz/firmas/internal/config"
+	"github.com/ajderniz/firmas/internal/handlers"
+	mware "github.com/ajderniz/firmas/internal/middleware"
+	"github.com/ajderniz/firmas/internal/models"
+	req "github.com/ajderniz/firmas/internal/request"
 )
 
 /*
@@ -173,9 +174,10 @@ func main() {
         RecoverPanics: true,
       },
     ),
-    req.Middleware,
-    middleware.CleanPath,
-    middleware.Throttle(10),
+    req.GetReqInfo,
+    mware.CheckPath,
+    chiware.CleanPath,
+    chiware.Throttle(10),
   )
 
   route := cfg.Get(cfg.K_ROUTE).(string)
@@ -187,6 +189,7 @@ func main() {
     r.Get( "/{page}", handlers.GetEntries)
     r.Post("/",       handlers.PostEntry)
   })
+  r.MethodNotAllowed(handlers.MethodNotAllowed)
 
   err = handlers.InitTemplate()
   if err != nil { log.Fatal(err.Error()) }

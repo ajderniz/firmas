@@ -85,7 +85,19 @@ func errInternal(w http.ResponseWriter, r *http.Request, err error) {
 // This is another shortcut like [errInternal]. It doesn't even take an `err`.
 func errBlocked(w http.ResponseWriter, r *http.Request) {
   reqlog.Error(r, errors.New("Client fingerprint is blocked"))
-  serveErr(w, http.StatusForbidden, errors.New("Forbidden"))
+  // We respond with a 404 so as to not outright indicate that this request
+  // caused a block
+  serveErr(w, http.StatusNotFound, errors.New("Not found"))
+}
+
+// Yet another shortcut! This one inserts a client fingerprint into the database
+// and blocks it for a month.
+func blockClient(id string) error {
+  return models.InsertFingerprint(models.Fingerprint{
+    ID:      id,
+    Blocked: true,
+    Expires: time.Now().Add(30*24*time.Hour).Unix(),
+  })
 }
 
 /*
@@ -271,12 +283,8 @@ func PostEntry(w http.ResponseWriter, r *http.Request) {
   for key, values := range r.PostForm {
     if slices.Contains(_FormKeys, key) { continue }
     if 0 < len(values) && values[0] != "" {
-      reqlog.Error(r, errors.New("Unexpected form key. Fingerprint blocked"))
-      err = models.InsertFingerprint(models.Fingerprint{
-        ID:      info.FpID,
-        Blocked: true,
-        Expires: now.Add(30*24*time.Hour).Unix(),
-      })
+      reqlog.Error(r, errors.New("Unexpected form key. Client will be blocked"))
+      err = blockClient(info.FpID)
       if err != nil { reqlog.Error(r, err) }
       errBlocked(w, r)
       return
@@ -319,4 +327,18 @@ func PostEntry(w http.ResponseWriter, r *http.Request) {
   // Finally, we redirect to the main route to avoid enabling another POST
   // request.
   http.Redirect(w, r, cfg.Get(cfg.K_ROUTE).(string), http.StatusSeeOther)
+}
+
+// Responds to any request that uses an unexpected method (e.g. CONNECT),
+// blocking the client
+func MethodNotAllowed(w http.ResponseWriter, r *http.Request) {
+  reqlog.Error(r, errors.New("Method not allowed. Client will be blocked"))
+
+  info, ok := r.Context().Value(req.REQ_INFO).(*req.Info)
+  if !ok { w.WriteHeader(http.StatusNotFound); return }
+
+  err := blockClient(info.FpID)
+  if err != nil { reqlog.Error(r, err) }
+
+  w.WriteHeader(http.StatusNotFound)
 }

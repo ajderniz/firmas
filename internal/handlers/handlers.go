@@ -144,9 +144,17 @@ Writes a page to `w`, containing a list of [cfg.K_PAGEN] entries, starting at
 URL param `page` * [cfg.K_PAGEN].
 */
 func GetEntries(w http.ResponseWriter, r *http.Request) {
+  route := cfg.Get(cfg.K_ROUTE).(string)
+
   // If `page` is not provided by the URL, or it is below zero, default to zero.
   page, err := strconv.Atoi(chi.URLParam(r, "page"))
-  if err != nil || page < 0 { page = 0 }
+  if err != nil || page < 0 {
+    http.Redirect(w, r,
+      fpath.Join(r.URL.Host, route, "0"),
+      http.StatusMovedPermanently,
+    )
+    return
+  }
 
   nowUnix := time.Now().Unix()
 
@@ -210,7 +218,7 @@ func GetEntries(w http.ResponseWriter, r *http.Request) {
   err = _Tpl.Execute(&buf, map[string]any{
     "CanComment":    canComment,
     "InvalidFields": invFields,
-    "Route":         cfg.Get(cfg.K_ROUTE),
+    "Route":         route,
     "Token":         token,
     "Page":          page,
     "HasNext":       hasNext,
